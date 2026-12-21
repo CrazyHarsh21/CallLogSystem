@@ -90,7 +90,6 @@ export function DashboardView({
     const days: {
       dateKey: string;
       label: string;
-      Total: number;
       Resolved: number;
       'Not Resolved': number;
       Pending: number;
@@ -106,7 +105,6 @@ export function DashboardView({
       days.push({
         dateKey: key,
         label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
-        Total: subset.length,
         Resolved: subset.filter((l) => l.status === 'Resolved').length,
         'Not Resolved': subset.filter((l) => l.status === 'Not Resolved').length,
         Pending: subset.filter((l) => l.status === 'Pending').length,

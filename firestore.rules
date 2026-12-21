@@ -24,28 +24,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
-    }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Email-string bootstrap admin strictly requires email_verified == true to prevent spoofing
     function isBootstrapAdmin() {
-      return isVerified() && request.auth.token.email == 'harshksltc1221@gmail.com';
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'harshksltc1221@gmail.com';
     }
 
+    // UID-keyed role documents work for both verified and newly created email/password accounts
     function isAdmin() {
       return isBootstrapAdmin() || (
-        isVerified() &&
+        isSignedIn() &&
         exists(/databases/$(database)/documents/roles/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role == 'admin'
       );
     }
 
     function isAuthorizedSubAdmin() {
-      return isVerified() &&
+      return isSignedIn() &&
         exists(/databases/$(database)/documents/roles/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role == 'sub_admin' &&
         get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.canViewAllLogs == true;
@@ -177,11 +177,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isAuthorizedSubAdmin());
       allow list: if isAdmin() || isAuthorizedSubAdmin();
-      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
         (isOwner(userId) && incoming().email == request.auth.token.email && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
         (isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time)
       );
-      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
@@ -225,12 +225,12 @@ service cloud.firestore {
 
     // --- Collection: /counters/{counterId} (Atomic CL30000+ generator) ---
     match /counters/{counterId} {
-      allow get: if isValidId(counterId) && counterId == 'tickets' && isVerified();
-      allow create: if isValidId(counterId) && counterId == 'tickets' && isVerified() &&
+      allow get: if isValidId(counterId) && counterId == 'tickets' && isSignedIn();
+      allow create: if isValidId(counterId) && counterId == 'tickets' && isSignedIn() &&
         isValidCounter(incoming()) &&
         incoming().nextNumber == 30001 &&
         incoming().updatedAt == request.time;
-      allow update: if isValidId(counterId) && counterId == 'tickets' && isVerified() &&
+      allow update: if isValidId(counterId) && counterId == 'tickets' && isSignedIn() &&
         isValidCounter(incoming()) &&
         incoming().updatedAt == request.time &&
         (
@@ -251,7 +251,7 @@ service cloud.firestore {
       allow list: if isAdmin() ||
         isAuthorizedSubAdmin() ||
         (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isVerified() &&
+      allow create: if isSignedIn() &&
         isValidId(logId) &&
         isValidCallLog(incoming()) &&
         incoming().ticketNumber == logId &&
@@ -264,7 +264,7 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         getAfter(/databases/$(database)/documents/counters/tickets).data.nextNumber == incoming().ticketSeq + 1;
-      allow update: if isVerified() &&
+      allow update: if isSignedIn() &&
         isValidId(logId) &&
         isValidCallLog(incoming()) &&
         incoming().ticketNumber == existing().ticketNumber &&

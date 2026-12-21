@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfigFile from '../../firebase-applet-config.json';
 
@@ -17,8 +17,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -88,15 +86,23 @@ export function parseFriendlyError(error: unknown): string {
   } catch {
     // non-JSON error
   }
-  if (msg.includes('popup-closed-by-user')) {
-    return 'Sign-in window was closed before finishing.';
+  if (msg.includes('operation-not-allowed')) {
+    return 'Employee ID / Password sign-in is not enabled yet in Firebase Console. Enable Email/Password under Authentication → Sign-in method.';
   }
-  if (msg.includes('popup-blocked')) {
-    return 'Popup was blocked by the browser. Please allow popups to sign in.';
+  if (msg.includes('invalid-credential') || msg.includes('wrong-password') || msg.includes('user-not-found')) {
+    return 'Invalid Employee ID or password. Please try again or create a new user account.';
   }
-  if (msg.includes('unauthorized-domain')) {
-    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-    return `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+  if (msg.includes('email-already-in-use')) {
+    return 'This Employee ID is already registered. Please switch to Login.';
+  }
+  if (msg.includes('weak-password')) {
+    return 'Password must be at least 6 characters long.';
+  }
+  if (msg.includes('invalid-email')) {
+    return 'Please enter a valid Employee ID (letters, numbers, - or _ only).';
+  }
+  if (msg.includes('too-many-requests')) {
+    return 'Too many attempts. Please wait a minute and try again.';
   }
   if (msg.includes('Quota exceeded')) {
     return 'Daily database quota exceeded. Quota resets at midnight Pacific time.';

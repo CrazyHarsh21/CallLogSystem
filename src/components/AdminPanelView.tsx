@@ -11,7 +11,11 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { BOOTSTRAP_ADMIN_EMAIL, formatPhoneHref } from '../lib/constants';
+import {
+  BOOTSTRAP_ADMIN_EMAIL,
+  employeeIdToAuthEmail,
+  formatPhoneHref,
+} from '../lib/constants';
 import {
   addMasterOption,
   createSubAdminInvite,
@@ -70,7 +74,7 @@ export function AdminPanelView({
   const [invites, setInvites] = useState<SubAdminInvite[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
-  // Add Sub-Admin form mode (existing employee OR invite by email)
+  // Add Sub-Admin form mode (existing employee OR pre-authorized Employee ID)
   const [showAddSubAdmin, setShowAddSubAdmin] = useState(false);
   const [addMode, setAddMode] = useState<'existing' | 'invite'>('existing');
   const [selectedExistingUid, setSelectedExistingUid] = useState('');
@@ -91,8 +95,6 @@ export function AdminPanelView({
   // User edit modal (also used to Edit active Sub-Admin details + access)
   const [editingUser, setEditingUser] = useState<{
     user: UserProfile;
-    role: RoleType;
-    canViewAllLogs: boolean;
     isSubAdminEdit: boolean;
   } | null>(null);
   const [editUserForm, setEditUserForm] = useState({
@@ -256,8 +258,14 @@ export function AdminPanelView({
       return;
     }
     try {
+      const normalizedEmpId = inviteForm.employeeId.trim().toUpperCase();
+      const computedEmail = inviteForm.email.trim()
+        ? inviteForm.email.trim().toLowerCase()
+        : employeeIdToAuthEmail(normalizedEmpId);
       const payload = {
         ...inviteForm,
+        employeeId: normalizedEmpId,
+        email: computedEmail,
         department: inviteForm.department || departments[0] || '',
         location: inviteForm.location || locations[0] || '',
       };
@@ -519,7 +527,7 @@ export function AdminPanelView({
                       addMode === 'invite' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                     }`}
                   >
-                    Add New by Email
+                    Pre-Authorize Employee ID
                   </button>
                 </div>
 
@@ -527,7 +535,7 @@ export function AdminPanelView({
                   <form onSubmit={handlePromoteExisting} className="space-y-4">
                     {promotableUsers.length === 0 ? (
                       <p className="text-xs text-slate-600">
-                        No regular employees waiting for promotion. Use <strong>Add New by Email</strong> to add a Sub-Admin before their first login.
+                        No regular employees waiting for promotion. Use <strong>Pre-Authorize Employee ID</strong> to add a Sub-Admin before their first login.
                       </p>
                     ) : (
                       <>
@@ -545,7 +553,7 @@ export function AdminPanelView({
                               <option value="">Choose an employee...</option>
                               {promotableUsers.map((u) => (
                                 <option key={u.uid} value={u.uid}>
-                                  {u.name} ({u.employeeId}) — {u.email}
+                                  {u.name} ({u.employeeId}) — {u.department}
                                 </option>
                               ))}
                             </select>
@@ -584,20 +592,12 @@ export function AdminPanelView({
                   <form onSubmit={handleSaveInvite} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       <input
-                        type="email"
-                        required
-                        placeholder="Google Email *"
-                        value={inviteForm.email}
-                        onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
-                      />
-                      <input
                         type="text"
                         required
                         placeholder="Employee ID *"
                         value={inviteForm.employeeId}
                         onChange={(e) => setInviteForm({ ...inviteForm, employeeId: e.target.value })}
-                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono"
+                        className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono uppercase"
                       />
                       <input
                         type="text"
@@ -694,7 +694,6 @@ export function AdminPanelView({
                           <span className="text-xs text-slate-600">{u.department} / {u.location}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
-                          <span className="font-mono">{u.email}</span>
                           <a
                             href={formatPhoneHref(u.phone)}
                             className="inline-flex items-center gap-1 font-mono text-blue-700 hover:underline"
@@ -723,8 +722,6 @@ export function AdminPanelView({
                           onClick={() => {
                             setEditingUser({
                               user: u,
-                              role: 'sub_admin',
-                              canViewAllLogs: effective.canViewAllLogs,
                               isSubAdminEdit: true,
                             });
                             setEditUserForm({
@@ -790,7 +787,11 @@ export function AdminPanelView({
               </div>
               <div className="divide-y divide-slate-100">
                 {pendingInvites.map((inv) => {
-                  const matched = users.find((u) => u.email.toLowerCase() === inv.email.toLowerCase());
+                  const matched = users.find(
+                    (u) =>
+                      u.employeeId.toLowerCase() === inv.employeeId.toLowerCase() ||
+                      u.email.toLowerCase() === inv.email.toLowerCase()
+                  );
                   return (
                     <div
                       key={inv.id}
@@ -801,7 +802,7 @@ export function AdminPanelView({
                           {inv.name} <span className="font-mono text-xs text-slate-500 font-normal">({inv.employeeId})</span>
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">
-                          <span className="font-mono">{inv.email}</span> · {inv.phone} · {inv.department} / {inv.location}
+                          {inv.phone} · {inv.department} / {inv.location}
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">
                           All Logs: {inv.canViewAllLogs ? 'Allowed' : 'Paused'} ·{' '}
@@ -922,7 +923,7 @@ export function AdminPanelView({
                         <td className="py-3 px-4">
                           <div className="font-medium text-slate-900">{u.name}</div>
                           <div className="text-xs text-slate-500 font-mono">
-                            {u.employeeId} · {u.email}
+                            {u.employeeId}
                           </div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap font-mono text-xs">
@@ -983,8 +984,6 @@ export function AdminPanelView({
                               onClick={() => {
                                 setEditingUser({
                                   user: u,
-                                  role: effective.role,
-                                  canViewAllLogs: effective.canViewAllLogs,
                                   isSubAdminEdit: effective.role === 'sub_admin',
                                 });
                                 setEditUserForm({
@@ -1177,20 +1176,12 @@ export function AdminPanelView({
             </div>
             <form onSubmit={handleSaveInvite} className="space-y-3.5">
               <input
-                type="email"
-                required
-                placeholder="Google Email *"
-                value={inviteForm.email}
-                onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-              />
-              <input
                 type="text"
                 required
                 placeholder="Employee ID *"
                 value={inviteForm.employeeId}
                 onChange={(e) => setInviteForm({ ...inviteForm, employeeId: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase"
               />
               <input
                 type="text"

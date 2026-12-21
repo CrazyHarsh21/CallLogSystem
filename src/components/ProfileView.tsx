@@ -119,7 +119,9 @@ export function ProfileView({
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 py-3 border-y border-slate-100 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-slate-800">{email}</span>
+            <span className="font-mono text-slate-800">
+              {employeeId || 'New User'}
+            </span>
             <span aria-hidden="true">·</span>
             <span>{roleLabel}</span>
           </div>

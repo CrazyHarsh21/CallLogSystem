@@ -1,7 +1,22 @@
 export const BOOTSTRAP_ADMIN_EMAIL = 'harshksltc1221@gmail.com';
+export const AUTH_EMAIL_DOMAIN = 'rooppolymers.local';
 
 export const TICKET_START_NUMBER = 30000;
 export const TICKET_PREFIX = 'CL';
+
+export function normalizeEmployeeId(employeeId: string): string {
+  return employeeId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+}
+
+export function isValidEmployeeIdFormat(employeeId: string): boolean {
+  const trimmed = employeeId.trim();
+  return /^[a-zA-Z0-9_-]{2,40}$/.test(trimmed);
+}
+
+export function employeeIdToAuthEmail(employeeId: string): string {
+  const cleaned = normalizeEmployeeId(employeeId);
+  return `${cleaned}@${AUTH_EMAIL_DOMAIN}`;
+}
 
 export const DEFAULT_DEPARTMENTS = [
   'New Product Development (NPD)',
@@ -37,13 +52,10 @@ export const FIELD_LIMITS = {
   employeeIdMax: 40,
   nameMin: 2,
   nameMax: 100,
-  phoneMin: 6,
-  phoneMax: 24,
   phonePattern: /^[0-9+\-\s()]{6,24}$/,
   optionMax: 80,
   commentMax: 1000,
   resolutionNoteMax: 1000,
-  ticketPattern: /^CL[0-9]{5,8}$/,
 };
 
 export function sanitizeId(input: string): string {

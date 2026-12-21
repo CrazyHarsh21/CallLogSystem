@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import type { CallLog } from '../types';
 import { formatDateLabel, formatMonthLabel } from './constants';
 
-export interface ExcelRow {
+interface ExcelRow {
   'Ticket No': string;
   Date: string;
   Time: string;
@@ -41,7 +41,7 @@ function formatDateTimeFromTimestamp(ts: CallLog['resolvedAt']): string {
   });
 }
 
-export function mapLogsToExcelRows(logs: CallLog[]): ExcelRow[] {
+function mapLogsToExcelRows(logs: CallLog[]): ExcelRow[] {
   return logs.map((log) => ({
     'Ticket No': log.ticketNumber,
     Date: formatDateLabel(log.dateKey),
@@ -63,7 +63,7 @@ export function mapLogsToExcelRows(logs: CallLog[]): ExcelRow[] {
 
 export function downloadLogsAsExcel(
   logs: CallLog[],
-  options: { scope: 'monthly' | 'overall'; monthKey?: string; label?: string }
+  options: { scope: 'monthly' | 'overall'; monthKey?: string }
 ) {
   const rows = mapLogsToExcelRows(logs);
   const worksheet = XLSX.utils.json_to_sheet(

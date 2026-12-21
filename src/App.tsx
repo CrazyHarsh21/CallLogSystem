@@ -241,7 +241,14 @@ function CallLogApp() {
   if (!user) {
     return (
       <>
-        <LoginView isAdminPortal={isAdminPortalRoute} onNavigate={navigate} />
+        <LoginView
+          isAdminPortal={isAdminPortalRoute}
+          departments={departments}
+          locations={locations}
+          onNavigate={navigate}
+          onProfileCreated={(saved) => setProfile(saved)}
+          onNotify={notify}
+        />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
     );
@@ -312,7 +319,7 @@ function CallLogApp() {
                 Sub-Admin (IT Support) Account
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Signed in as <span className="font-mono text-slate-800">{user.email}</span>.
+                Signed in as <span className="font-mono text-slate-800">{profile?.employeeId || 'Sub-Admin'}</span>.
                 {userRoleDoc?.canViewAllLogs
                   ? ' You have access to view all call logs and use Resolve / Not Resolve on the main Call Logs page.'
                   : ' Your call log viewing access is currently paused by the Admin.'}
@@ -341,7 +348,7 @@ function CallLogApp() {
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed">
                 The <span className="font-mono">/adminportal</span> page is restricted to Roop Polymers Administrators. You are currently signed in as{' '}
-                <span className="font-mono text-slate-800">{user.email}</span> (Employee).
+                <span className="font-mono text-slate-800">{profile?.employeeId || 'Employee'}</span>.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
