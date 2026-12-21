@@ -286,7 +286,7 @@ service cloud.firestore {
     // --- Master Dropdown Collections ---
     match /departments/{deptId} {
       allow get: if isValidId(deptId) && isSignedIn();
-      allow list: if isSignedIn() && resource.data.name is string;
+      allow list: if isSignedIn();
       allow create: if isValidId(deptId) && isValidMasterOption(incoming()) &&
         isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isValidId(deptId) && isValidMasterOption(incoming()) &&
@@ -296,7 +296,7 @@ service cloud.firestore {
 
     match /locations/{locId} {
       allow get: if isValidId(locId) && isSignedIn();
-      allow list: if isSignedIn() && resource.data.name is string;
+      allow list: if isSignedIn();
       allow create: if isValidId(locId) && isValidMasterOption(incoming()) &&
         isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isValidId(locId) && isValidMasterOption(incoming()) &&
@@ -306,7 +306,7 @@ service cloud.firestore {
 
     match /issueTypes/{issueId} {
       allow get: if isValidId(issueId) && isSignedIn();
-      allow list: if isSignedIn() && resource.data.name is string;
+      allow list: if isSignedIn();
       allow create: if isValidId(issueId) && isValidMasterOption(incoming()) &&
         isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isValidId(issueId) && isValidMasterOption(incoming()) &&
