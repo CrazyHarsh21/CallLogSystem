@@ -94,6 +94,10 @@ export function parseFriendlyError(error: unknown): string {
   if (msg.includes('popup-blocked')) {
     return 'Popup was blocked by the browser. Please allow popups to sign in.';
   }
+  if (msg.includes('unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
   if (msg.includes('Quota exceeded')) {
     return 'Daily database quota exceeded. Quota resets at midnight Pacific time.';
   }
