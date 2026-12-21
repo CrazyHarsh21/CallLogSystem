@@ -1,0 +1,6 @@
+{
+  "name": "Roop Polymers Call Log System",
+  "description": "IT Support Call Log and Ticket Management System for Roop Polymers with sequential CL30000+ tickets, click-to-call directory, daily resolved/not-resolved tracking, monthly and overall Excel sheet view and .xlsx export, and Admin/Sub-Admin role access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

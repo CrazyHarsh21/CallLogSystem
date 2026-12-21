@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Roop Polymers employee contact and workplace profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Company employee ID code",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "description": "Full employee name",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Direct phone or extension number for click-to-call",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "department": {
+          "type": "string",
+          "description": "Assigned department name",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "Assigned plant or office location",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": ["uid", "email", "employeeId", "name", "phone", "department", "location", "createdAt", "updatedAt"]
+    },
+    "UserRole": {
+      "title": "User Role",
+      "description": "Admin-managed role and call-log visibility permission.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "sub_admin", "user"]
+        },
+        "canViewAllLogs": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "role", "canViewAllLogs", "createdAt", "updatedAt"]
+    },
+    "SubAdminInvite": {
+      "title": "Sub-Admin Invite",
+      "description": "Admin-created pre-authorized IT Support sub-admin invite record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "employeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "canViewAllLogs": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "activated"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "employeeId", "name", "phone", "department", "location", "canViewAllLogs", "status", "createdAt", "updatedAt"]
+    },
+    "CallLog": {
+      "title": "Call Log Ticket",
+      "description": "IT Support call log ticket with sequential CL30000+ number.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 12,
+          "pattern": "^CL[0-9]{5,8}$"
+        },
+        "ticketSeq": {
+          "type": "number",
+          "description": "Numeric sequence starting at 30000"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "employeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "employeeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "issueType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Resolved", "Not Resolved"]
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "resolvedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resolvedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketNumber",
+        "ticketSeq",
+        "userId",
+        "userEmail",
+        "employeeId",
+        "employeeName",
+        "phone",
+        "department",
+        "location",
+        "issueType",
+        "comment",
+        "status",
+        "resolutionNote",
+        "dateKey",
+        "monthKey",
+        "resolvedByUid",
+        "resolvedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TicketCounter": {
+      "title": "Ticket Sequence Counter",
+      "description": "Atomic sequence counter for generating CL30000+ ticket numbers.",
+      "type": "object",
+      "properties": {
+        "nextNumber": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["nextNumber", "updatedAt"]
+    },
+    "MasterOption": {
+      "title": "Master Dropdown Option",
+      "description": "Department, location, or issue category option managed by Admin.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "SupportSettings": {
+      "title": "Support Settings",
+      "description": "Global IT Support helpline contact details visible to signed-in employees.",
+      "type": "object",
+      "properties": {
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "supportName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "supportPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]{6,24}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["companyName", "supportName", "supportPhone", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Employee profile records with PII restricted to owner, admin, and authorized sub-admin."
+    },
+    "/roles/{userId}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "RBAC role assignment managed strictly by Admin."
+    },
+    "/subAdminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/SubAdminInvite" },
+      "description": "Pre-authorized Sub-Admin invite records managed strictly by Admin."
+    },
+    "/callLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "IT Support call logs keyed by sequential ticket number (e.g., CL30000)."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/TicketCounter" },
+      "description": "Sequential ticket counter document (/counters/tickets)."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/MasterOption" },
+      "description": "Admin-managed department dropdown list."
+    },
+    "/locations/{locId}": {
+      "schema": { "$ref": "#/entities/MasterOption" },
+      "description": "Admin-managed location dropdown list."
+    },
+    "/issueTypes/{issueId}": {
+      "schema": { "$ref": "#/entities/MasterOption" },
+      "description": "Admin-managed issue category dropdown list."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SupportSettings" },
+      "description": "Global IT Support contact settings."
+    }
+  }
+}

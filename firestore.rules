@@ -1,0 +1,327 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'harshksltc1221@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/roles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isAuthorizedSubAdmin() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/roles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role == 'sub_admin' &&
+        get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.canViewAllLogs == true;
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 6 && val.size() <= 24 && val.matches('^[0-9+\\-\\s()]{6,24}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160;
+    }
+
+    function isValidShortString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'employeeId', 'name', 'phone', 'department', 'location', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'employeeId', 'name', 'phone', 'department', 'location', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        isValidShortString(data.employeeId, 1, 40) &&
+        isValidShortString(data.name, 2, 100) &&
+        isValidPhone(data.phone) &&
+        isValidShortString(data.department, 1, 80) &&
+        isValidShortString(data.location, 1, 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserRole(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'canViewAllLogs', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'role', 'canViewAllLogs', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        isValidShortString(data.name, 1, 100) &&
+        data.role in ['admin', 'sub_admin', 'user'] &&
+        data.canViewAllLogs is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubAdminInvite(data) {
+      return data.keys().hasAll(['email', 'employeeId', 'name', 'phone', 'department', 'location', 'canViewAllLogs', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'employeeId', 'name', 'phone', 'department', 'location', 'canViewAllLogs', 'status', 'createdAt', 'updatedAt']) &&
+        isValidEmail(data.email) &&
+        isValidShortString(data.employeeId, 1, 40) &&
+        isValidShortString(data.name, 2, 100) &&
+        isValidPhone(data.phone) &&
+        isValidShortString(data.department, 1, 80) &&
+        isValidShortString(data.location, 1, 80) &&
+        data.canViewAllLogs is bool &&
+        data.status in ['pending', 'activated'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCallLog(data) {
+      return data.keys().hasAll([
+          'ticketNumber', 'ticketSeq', 'userId', 'userEmail',
+          'employeeId', 'employeeName', 'phone', 'department',
+          'location', 'issueType', 'comment', 'status',
+          'resolutionNote', 'dateKey', 'monthKey',
+          'resolvedByUid', 'resolvedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ticketNumber', 'ticketSeq', 'userId', 'userEmail',
+          'employeeId', 'employeeName', 'phone', 'department',
+          'location', 'issueType', 'comment', 'status',
+          'resolutionNote', 'dateKey', 'monthKey',
+          'resolvedByUid', 'resolvedByName', 'resolvedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ticketNumber is string && data.ticketNumber.size() >= 7 && data.ticketNumber.size() <= 12 &&
+        data.ticketNumber.matches('^CL[0-9]{5,8}$') &&
+        data.ticketSeq is number && data.ticketSeq >= 30000 && data.ticketSeq <= 99999999 &&
+        isValidId(data.userId) &&
+        isValidEmail(data.userEmail) &&
+        isValidShortString(data.employeeId, 1, 40) &&
+        isValidShortString(data.employeeName, 2, 100) &&
+        isValidPhone(data.phone) &&
+        isValidShortString(data.department, 1, 80) &&
+        isValidShortString(data.location, 1, 80) &&
+        isValidShortString(data.issueType, 1, 80) &&
+        isValidShortString(data.comment, 1, 1000) &&
+        data.status in ['Pending', 'Resolved', 'Not Resolved'] &&
+        data.resolutionNote is string && data.resolutionNote.size() <= 1000 &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.resolvedByUid is string && data.resolvedByUid.size() <= 128 &&
+        data.resolvedByName is string && data.resolvedByName.size() <= 100 &&
+        (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['nextNumber', 'updatedAt']) &&
+        data.keys().hasOnly(['nextNumber', 'updatedAt']) &&
+        data.nextNumber is number &&
+        data.nextNumber >= 30001 &&
+        data.nextNumber <= 99999999 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMasterOption(data) {
+      return data.keys().hasAll(['name', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isValidShortString(data.name, 1, 80) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 9999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSupportSettings(data) {
+      return data.keys().hasAll(['companyName', 'supportName', 'supportPhone', 'updatedAt']) &&
+        data.keys().hasOnly(['companyName', 'supportName', 'supportPhone', 'updatedAt']) &&
+        isValidShortString(data.companyName, 1, 100) &&
+        isValidShortString(data.supportName, 1, 100) &&
+        isValidPhone(data.supportPhone) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII protected) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || isAuthorizedSubAdmin());
+      allow list: if isAdmin() || isAuthorizedSubAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        (isOwner(userId) && incoming().email == request.auth.token.email && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        (isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time)
+      );
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['employeeId', 'name', 'phone', 'department', 'location', 'updatedAt'])
+          )
+        )
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Collection: /roles/{userId} (RBAC authority, Admin-only write) ---
+    match /roles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidUserRole(incoming(), userId) &&
+        isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserRole(incoming(), userId) &&
+        isAdmin() &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Collection: /subAdminInvites/{inviteId} (Admin-only) ---
+    match /subAdminInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inviteId) && isValidSubAdminInvite(incoming()) &&
+        isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) && isValidSubAdminInvite(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    // --- Collection: /counters/{counterId} (Atomic CL30000+ generator) ---
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId) && counterId == 'tickets' && isVerified();
+      allow create: if isValidId(counterId) && counterId == 'tickets' && isVerified() &&
+        isValidCounter(incoming()) &&
+        incoming().nextNumber == 30001 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(counterId) && counterId == 'tickets' && isVerified() &&
+        isValidCounter(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (incoming().nextNumber == existing().nextNumber + 1 &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['nextNumber', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: /callLogs/{logId} (Tickets keyed by CL30000+) ---
+    match /callLogs/{logId} {
+      allow get: if isValidId(logId) && (
+        isAdmin() ||
+        isAuthorizedSubAdmin() ||
+        (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() ||
+        isAuthorizedSubAdmin() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerified() &&
+        isValidId(logId) &&
+        isValidCallLog(incoming()) &&
+        incoming().ticketNumber == logId &&
+        incoming().userId == request.auth.uid &&
+        incoming().userEmail == request.auth.token.email &&
+        incoming().status == 'Pending' &&
+        incoming().resolutionNote == '' &&
+        incoming().resolvedByUid == '' &&
+        incoming().resolvedByName == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        getAfter(/databases/$(database)/documents/counters/tickets).data.nextNumber == incoming().ticketSeq + 1;
+      allow update: if isVerified() &&
+        isValidId(logId) &&
+        isValidCallLog(incoming()) &&
+        incoming().ticketNumber == existing().ticketNumber &&
+        incoming().ticketSeq == existing().ticketSeq &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isAuthorizedSubAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'resolutionNote', 'resolvedByUid', 'resolvedByName', 'resolvedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // --- Master Dropdown Collections ---
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.name is string;
+      allow create: if isValidId(deptId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(deptId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(deptId) && isAdmin();
+    }
+
+    match /locations/{locId} {
+      allow get: if isValidId(locId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.name is string;
+      allow create: if isValidId(locId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(locId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(locId) && isAdmin();
+    }
+
+    match /issueTypes/{issueId} {
+      allow get: if isValidId(issueId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.name is string;
+      allow create: if isValidId(issueId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(issueId) && isValidMasterOption(incoming()) &&
+        isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(issueId) && isAdmin();
+    }
+
+    // --- Support Settings ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'support' && isSignedIn();
+      allow create: if isValidId(settingId) && settingId == 'support' &&
+        isValidSupportSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && settingId == 'support' &&
+        isValidSupportSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
